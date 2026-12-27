@@ -1,0 +1,16 @@
+*.local
+*.local.*
+tmp/
+work/
+__pycache__/
+*.py[oc]
+
+# LaTeX の中間ファイル
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.log
+*.out
+*.run.xml
+*.toc

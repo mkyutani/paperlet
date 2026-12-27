@@ -1,0 +1,19 @@
+{
+  "name": "paperlet",
+  "version": "0.1.0",
+  "description": "報告書・調査資料・論文など、日本語の長い文書を執筆し、LaTeX で組版して、検査済みの PDF と TeX のソースを作成する",
+  "author": {
+    "name": "mkyutani",
+    "url": "https://github.com/mkyutani"
+  },
+  "homepage": "https://github.com/mkyutani/paperlet",
+  "repository": "https://github.com/mkyutani/paperlet",
+  "license": "MIT",
+  "keywords": [
+    "paper",
+    "latex",
+    "lualatex",
+    "japanese",
+    "pdf"
+  ]
+}

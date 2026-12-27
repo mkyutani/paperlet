@@ -1,0 +1,12 @@
+{
+  "name": "paperlet",
+  "description": "paperlet: 日本語の長い文書を LaTeX で執筆・組版する",
+  "owner": { "name": "mkyutani", "url": "https://github.com/mkyutani" },
+  "plugins": [
+    {
+      "name": "paperlet",
+      "source": "./plugins/paperlet",
+      "description": "報告書・調査資料・論文など、日本語の長い文書を執筆し、LaTeX で組版して、検査済みの PDF と TeX のソースを作成する"
+    }
+  ]
+}
