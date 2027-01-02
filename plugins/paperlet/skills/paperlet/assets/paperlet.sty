@@ -2,7 +2,7 @@
 \ProvidesPackage{paperlet}[2027/01/02 v0.2.0 Japanese document style]
 % jlreq 用の共通スタイル。LuaLaTeX で処理する。
 % 書体・余白・行間は、このファイルを変更せず、main.tex の \paperletsetup で指定する。
-% 版面・行送り・字下げは jlreq の既定に従う。
+% 版面・行送り・字下げと既定の書体は、jlreq と LuaTeX-ja の既定に従う。
 \@ifclassloaded{jlreq}{}{\PackageError{paperlet}{The jlreq class is required}{}}
 \RequirePackage{luatexja-fontspec}
 \RequirePackage{graphicx}
@@ -12,16 +12,6 @@
 \RequirePackage{amsmath,amssymb}
 \RequirePackage{xcolor}
 \IfFileExists{xurl.sty}{\RequirePackage{xurl}}{}
-% 既定の和文書体。BIZ UDP、Noto の順に探し、どちらも無ければ LuaTeX-ja の既定（原ノ味）になる。
-% BIZ UDP明朝には太字が無いため、BIZ UDPゴシックの太字を使う。
-\IfFontExistsTF{BIZ UDPMincho}
-  {\IfFontExistsTF{BIZ UDPGothic Bold}
-    {\setmainjfont{BIZ UDPMincho}[BoldFont={BIZ UDPGothic Bold}]}
-    {\setmainjfont{BIZ UDPMincho}}}
-  {\IfFontExistsTF{Noto Serif CJK JP}{\setmainjfont{Noto Serif CJK JP}}{}}
-\IfFontExistsTF{BIZ UDPGothic}
-  {\setsansjfont{BIZ UDPGothic}}
-  {\IfFontExistsTF{Noto Sans CJK JP}{\setsansjfont{Noto Sans CJK JP}}{}}
 \setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{2}
 \setlength{\tabcolsep}{5pt}
