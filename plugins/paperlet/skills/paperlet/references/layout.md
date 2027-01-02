@@ -17,8 +17,8 @@
 
 | キー | 内容 | 既定 |
 | --- | --- | --- |
-| `ja-main-font` | 和文の本文（明朝） | BIZ UDPMincho（太字は BIZ UDPGothic Bold）。無ければ Noto Serif CJK JP、原ノ味明朝の順 |
-| `ja-sans-font` | 和文のゴシック（見出し、`\textsf`） | BIZ UDPGothic。無ければ Noto Sans CJK JP、原ノ味角ゴシックの順 |
+| `ja-main-font` | 和文の本文（明朝） | LuaTeX-ja の標準（原ノ味明朝。太字は原ノ味角ゴシック） |
+| `ja-sans-font` | 和文のゴシック（見出し、`\textsf`） | LuaTeX-ja の標準（原ノ味角ゴシック） |
 | `ja-mono-font` | 和文の等幅（`\texttt`） | LuaTeX-ja の既定 |
 | `main-font` | 欧文と数字の本文 | Latin Modern Roman |
 | `sans-font` | 欧文のサンセリフ | Latin Modern Sans |
@@ -30,11 +30,10 @@
 
 - 指定した書体が見つからないときは、代替せずエラーになる。別の書体に変更する前に、ユーザーに確認する。
 - 太字の無い書体（BIZ UDMincho など）では、`BoldFont` にゴシックの太字を `BIZ UDGothic Bold` のように指定する。指定しないと `\textbf` が太字にならないことがある。`Bold` を省くと標準の太さになる。
-- 既定の BIZ UDP はプロポーショナルで、文字の位置が行ごとに縦にそろわない。そろえるときは、等幅の BIZ UDMincho・BIZ UDGothic などを指定する。
-- `heading = mincho` の見出しは、本文の書体の太字になる。既定の BIZ UDP明朝では太字をゴシックで代用しているため、和文の見出しはゴシックのままになる。明朝にするときは、太字のある明朝を `ja-main-font` に指定する。
+- `heading = mincho` の見出しは、本文の書体の太字になる。既定の書体では明朝の太字がゴシックになるため、和文の見出しはゴシックのままになる。明朝にするときは、`ja-main-font = {HaranoAjiMincho-Regular.otf}`、`ja-main-font-options = {BoldFont={HaranoAjiMincho-Bold.otf}}` のように、太字のある明朝を指定する。
 - 和文と欧文は別に指定する。和文のキーだけを変更しても、英数字の書体は変わらない。
 - 数式の書体は変わらない。変更が必要なときは、`main.tex` で `unicode-math` を読み込んで `\setmathfont` を使う。
-- 既定の書体は環境によって異なる。複数の環境で同じ PDF を作成するときは、書体を明示する。
+- 既定の書体は、TeX の環境の設定（`luatexja.cfg`）で変更されていることがある。複数の環境で同じ PDF を作成するときは、書体を明示する。
 
 ### 使用できる書体を調べる
 

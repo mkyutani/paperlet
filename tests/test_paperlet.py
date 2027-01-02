@@ -2,7 +2,6 @@
 
 実行: python3 -m unittest discover -s tests
 LuaTeX-ja と Poppler が必要。書体は原ノ味と Latin Modern があればよい。
-既定の BIZ UDP の確認は、インストールされている環境だけで行う。
 """
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -30,7 +29,6 @@ HARANO = ("ja-main-font={HaranoAjiMincho-Regular.otf},"
 # 名前: (クラスオプション, \paperletsetup の内容, \end{document} の置換)
 CASES = {
     "default": ("paper=a4paper,11pt,titlepage", "", BOLD),
-    "fallback": ("paper=a4paper,11pt", "", BOLD),
     "fonts": ("paper=a4paper,10pt",
               "ja-main-font={HaranoAjiGothic-Medium.otf},"
               "ja-main-font-options={BoldFont={HaranoAjiGothic-Heavy.otf}},"
@@ -71,10 +69,6 @@ def build(base, name):
     work = base / name
     work.mkdir()
     shutil.copy(SKILL / "assets" / "paperlet.sty", work)
-    if name == "fallback":  # BIZ UDP が無い環境を再現する
-        style = work / "paperlet.sty"
-        style.write_text(style.read_text(encoding="utf-8").replace("{BIZ UDP", "{No Such "),
-                         encoding="utf-8")
     if name.startswith("path"):
         (work / "fonts").mkdir()
         for weight in ("Regular", "Bold"):
@@ -112,18 +106,9 @@ class PaperTest(unittest.TestCase):
 
     def test_default(self):
         out = self.check("default")
-        fonts = shutil.which("fc-list") and subprocess.run(
-            ["fc-list", ":", "family"], capture_output=True, text=True).stdout
-        if not fonts or "BIZ UDPMincho" not in fonts or "BIZ UDPGothic" not in fonts:
-            self.skipTest("BIZ UDP がインストールされていない")
-        self.assertIn("BIZUDPMincho-Regular", out)
-        self.assertIn("BIZUDPGothic-Bold", out)
-        self.assertNotIn("BIZUDPGothic-Regular", out)
-
-    def test_fallback_without_biz_udp(self):
-        out = self.check("fallback")
-        self.assertNotIn("BIZUD", out)
-        self.assertRegex(out, "NotoSerifCJK|HaranoAjiMincho")
+        self.assertIn("HaranoAjiMincho-Regular", out)
+        self.assertIn("HaranoAjiGothic-Medium", out)
+        self.assertNotRegex(out, "BIZUD|Noto")
 
     def test_fonts(self):
         out = self.check("fonts")
