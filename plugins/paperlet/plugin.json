@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "paperlet",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "報告書・調査資料・論文など、日本語の長い文書を執筆し、LaTeX で組版して、検査済みの PDF と TeX のソースを作成する",
   "author": {
     "name": "mkyutani",
