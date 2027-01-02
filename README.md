@@ -6,7 +6,7 @@
 - **特定の CLI や製品に依存しない。** [Agent Plugins](https://agent-plugins.org/) と
   [Agent Skills](https://agentskills.io/) の形式に従い、手順は特定のエージェントの機能を前提にしない。
 - **書体とレイアウトを指定できる。** 和文と欧文の書体、文字の大きさ、余白、行間、用紙、段組み、見出しの書体。
-- **指定した書体が無ければエラーにする。** 知らないうちに別の書体で PDF が作成されることは無い。
+- **指定した書体が無ければエラーにする。** 指定が無いときの和文は BIZ UDP明朝・BIZ UDPゴシックで、無い環境では Noto CJK、原ノ味の順に使う。
 
 ## 必要なもの
 
@@ -51,7 +51,7 @@ codex plugin marketplace add mkyutani/paperlet
 ```latex
 \paperletsetup{
   ja-main-font = {BIZ UDMincho},
-  ja-main-font-options = {BoldFont={BIZ UDGothic}},
+  ja-main-font-options = {BoldFont={BIZ UDGothic Bold}},
   ja-sans-font = {BIZ UDGothic},
   geometry = {top=30mm, bottom=30mm},
 }

@@ -1,14 +1,10 @@
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{paperlet}[2026/12/27 v0.1.0 Japanese document style]
-% ltjsarticle 用の共通スタイル。LuaLaTeX で処理する。
+% jlreq 用の共通スタイル。LuaLaTeX で処理する。
 % 書体・余白・行間は、このファイルを変更せず、main.tex の \paperletsetup で指定する。
+% 版面・行送り・字下げは jlreq の既定に従う。
+\@ifclassloaded{jlreq}{}{\PackageError{paperlet}{The jlreq class is required}{}}
 \RequirePackage{luatexja-fontspec}
-% 用紙はクラスオプションに従う。geometry の b5paper は ISO 判で、
-% ltjsarticle の JIS 判と異なるため、クラスが設定した寸法を渡す。
-% 横置きの寸法もクラスが設定済みなので、geometry には入れ替えさせない。
-\edef\paperlet@size{paperwidth=\the\paperwidth,paperheight=\the\paperheight}
-\RequirePackage{geometry}
-\expandafter\geometry\expandafter{\paperlet@size,landscape=false,top=26mm,bottom=26mm,left=24mm,right=24mm,footskip=13mm}
 \RequirePackage{graphicx}
 \RequirePackage{booktabs}
 \RequirePackage{longtable}
@@ -16,26 +12,56 @@
 \RequirePackage{amsmath,amssymb}
 \RequirePackage{xcolor}
 \IfFileExists{xurl.sty}{\RequirePackage{xurl}}{}
-% 既定の和文書体。Noto が無い環境では、LuaTeX-ja の既定（原ノ味）になる。
-\IfFontExistsTF{Noto Serif CJK JP}{\setmainjfont{Noto Serif CJK JP}}{}
-\IfFontExistsTF{Noto Sans CJK JP}{\setsansjfont{Noto Sans CJK JP}}{}
-\setlength{\parindent}{1\zw}
-\setlength{\parskip}{0pt}
-\linespread{1.15}
+% 既定の和文書体。BIZ UDP、Noto の順に探し、どちらも無ければ LuaTeX-ja の既定（原ノ味）になる。
+% BIZ UDP明朝には太字が無いため、BIZ UDPゴシックの太字を使う。
+\IfFontExistsTF{BIZ UDPMincho}
+  {\IfFontExistsTF{BIZ UDPGothic Bold}
+    {\setmainjfont{BIZ UDPMincho}[BoldFont={BIZ UDPGothic Bold}]}
+    {\setmainjfont{BIZ UDPMincho}}}
+  {\IfFontExistsTF{Noto Serif CJK JP}{\setmainjfont{Noto Serif CJK JP}}{}}
+\IfFontExistsTF{BIZ UDPGothic}
+  {\setsansjfont{BIZ UDPGothic}}
+  {\IfFontExistsTF{Noto Sans CJK JP}{\setsansjfont{Noto Sans CJK JP}}{}}
 \setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{2}
 \setlength{\tabcolsep}{5pt}
 \renewcommand{\arraystretch}{1.18}
 \pagestyle{plain}
-\renewcommand{\contentsname}{目次}
-\renewcommand{\abstractname}{要旨}
-\renewcommand{\refname}{参考文献}
-\renewcommand{\figurename}{図}
-\renewcommand{\tablename}{表}
-\newcommand{\paperlet@headgothic}{\renewcommand{\headfont}{\normalfont\sffamily\gtfamily\bfseries}}
-\newcommand{\paperlet@headmincho}{\renewcommand{\headfont}{\normalfont\rmfamily\mcfamily\bfseries}}
-\providecommand{\headfont}{}
-\paperlet@headgothic
+\newcommand{\paperlet@abstractfont}{}
+\providecommand{\abstractname}{}
+\renewcommand{\abstractname}{\paperlet@abstractfont 要旨}
+% 見出しの大きさは jlreq の既定に合わせ、書体だけを変更する。行送りは本文のまま保つ。
+\newcommand{\paperlet@headfont}[3]{%
+  \@ifundefined{#1}{}{\ModifyHeading{#1}{font={\jlreq@keepbaselineskip{#2#3}}}}}
+\newcommand{\paperlet@headings}[1]{%
+  \@ifundefined{chapter}%
+    {\paperlet@headfont{part}{\LARGE}{#1}}%
+    {\ModifyHeading{part}{format={\null\vfil{\Huge#1##1##2}\vfil}}%
+     \paperlet@headfont{chapter}{\huge}{#1}}%
+  \paperlet@headfont{section}{\Large}{#1}%
+  \paperlet@headfont{subsection}{\large}{#1}%
+  \paperlet@headfont{subsubsection}{\normalsize}{#1}%
+  \paperlet@headfont{paragraph}{\normalsize}{#1}%
+  \paperlet@headfont{subparagraph}{\normalsize}{#1}%
+  \renewcommand{\paperlet@abstractfont}{#1}}
+\newcommand{\paperlet@headgothic}{\paperlet@headings{\sffamily\gtfamily\bfseries}}
+\newcommand{\paperlet@headmincho}{\paperlet@headings{\rmfamily\mcfamily\bfseries}}
+% 余白の指定があるときだけ geometry を使い、指定の無い辺は jlreq の値を引き継ぐ。
+% 用紙の寸法と向きはクラスが設定済みなので、geometry にはクラスオプションを読ませない。
+\newcommand{\paperlet@geometry}[1]{%
+  \@ifpackageloaded{geometry}{}{%
+    \edef\paperlet@base{%
+      paperwidth=\the\paperwidth,paperheight=\the\paperheight,
+      left=\the\dimexpr\oddsidemargin+1in\relax,
+      right=\the\dimexpr\paperwidth-\oddsidemargin-1in-\textwidth\relax,
+      top=\the\dimexpr\topmargin+1in+\headheight+\headsep\relax,
+      bottom=\the\dimexpr\paperheight-\topmargin-1in-\headheight-\headsep-\textheight\relax}%
+    \let\paperlet@classoptions\@classoptionslist
+    \let\@classoptionslist\@empty
+    \RequirePackage{geometry}%
+    \let\@classoptionslist\paperlet@classoptions
+    \expandafter\geometry\expandafter{\paperlet@base}}%
+  \geometry{#1}}
 \RequirePackage[unicode,hidelinks]{hyperref}
 
 % \paperletsetup{キー=値, ...}
@@ -43,7 +69,7 @@
 %   main-font / sans-font / mono-font            欧文のセリフ・サンセリフ・等幅
 %   （各キー）-options                           fontspec のオプション（BoldFont など）
 %   heading = gothic | mincho                    見出しの書体
-%   line-spread = 1.15                           行間の倍率
+%   line-spread = 1.0                            行送りの倍率（1.0 は jlreq の既定）
 %   geometry = {top=30mm, left=25mm, ...}        余白（geometry のキー）
 % 指定した書体が無いときは、代替せずエラーにする。
 \ExplSyntaxOn
@@ -66,7 +92,7 @@
     heading / gothic .code:n = \paperlet@headgothic ,
     heading / mincho .code:n = \paperlet@headmincho ,
     line-spread .code:n = \linespread {#1} ,
-    geometry .code:n = \geometry {#1} ,
+    geometry .code:n = \paperlet@geometry {#1} ,
     unknown .code:n =
       \PackageError { paperlet }
         { Unknown~\string\paperletsetup\space key~'\l_keys_key_str' } { } ,
@@ -80,9 +106,34 @@
       }
       { \__paperlet_set_font:vvN { l__paperlet_#1_tl } { l__paperlet_#1_options_tl } #2 }
   }
+% 書体の有無を確認する。Path があればファイルを探し、* を含む UprightFont と Extension も考慮する。
+\tl_new:N \l__paperlet_path_tl
+\tl_new:N \l__paperlet_extension_tl
+\tl_new:N \l__paperlet_file_tl
+\cs_new_protected:Npn \__paperlet_option:nn #1#2
+  {
+    \str_case:nn {#1}
+      {
+        { Path } { \tl_set:Nn \l__paperlet_path_tl {#2} }
+        { Extension } { \tl_set:Nn \l__paperlet_extension_tl {#2} }
+        { UprightFont } { \tl_set:Nn \l__paperlet_file_tl {#2} }
+      }
+  }
+\cs_new_protected:Npn \__paperlet_if_font_exist:nnTF #1#2#3#4
+  {
+    \tl_clear:N \l__paperlet_path_tl
+    \tl_clear:N \l__paperlet_extension_tl
+    \tl_set:Nn \l__paperlet_file_tl { * }
+    \keyval_parse:NNn \use_none:n \__paperlet_option:nn {#2}
+    \tl_replace_all:Nnn \l__paperlet_file_tl { * } {#1}
+    \tl_put_right:NV \l__paperlet_file_tl \l__paperlet_extension_tl
+    \tl_if_empty:NTF \l__paperlet_path_tl
+      { \exp_args:NV \IfFontExistsTF \l__paperlet_file_tl {#3} {#4} }
+      { \file_if_exist:nTF { \l__paperlet_path_tl \l__paperlet_file_tl } {#3} {#4} }
+  }
 \cs_new_protected:Npn \__paperlet_set_font:nnN #1#2#3
   {
-    \IfFontExistsTF {#1}
+    \__paperlet_if_font_exist:nnTF {#1} {#2}
       { #3 {#1} [#2] }
       { \PackageError { paperlet } { Font~'#1'~not~found } { } }
   }

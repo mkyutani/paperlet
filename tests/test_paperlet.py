@@ -1,7 +1,8 @@
 """ひな型を実際に組版し、書体などの指定が PDF に反映されることを確かめる。
 
 実行: python3 -m unittest discover -s tests
-LuaTeX-ja と Poppler が必要。書体は LuaTeX-ja が使用する原ノ味と、Latin Modern だけを使う。
+LuaTeX-ja と Poppler が必要。書体は原ノ味と Latin Modern があればよい。
+既定の BIZ UDP の確認は、インストールされている環境だけで行う。
 """
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -20,18 +21,38 @@ SKILL = PLUGIN / "skills" / "paperlet"
 BIB = "@article{a, author={Knuth, D.}, title={Literate Programming}, journal={J}, year={1984}}\n"
 CITE = "\\cite{a}\\bibliographystyle{plain}\\bibliography{refs}\n\\end{document}"
 
+BOLD = "本文の\\textbf{太字}\n\\end{document}"
+
+HARANO = ("ja-main-font={HaranoAjiMincho-Regular.otf},"
+          "ja-main-font-options={BoldFont={HaranoAjiMincho-Bold.otf}},"
+          "ja-sans-font={HaranoAjiGothic-Medium.otf},")
+
 # 名前: (クラスオプション, \paperletsetup の内容, \end{document} の置換)
 CASES = {
-    "default": ("a4paper,11pt,titlepage", "", None),
-    "fonts": ("a4paper,10pt",
+    "default": ("paper=a4paper,11pt,titlepage", "", BOLD),
+    "fallback": ("paper=a4paper,11pt", "", BOLD),
+    "fonts": ("paper=a4paper,10pt",
               "ja-main-font={HaranoAjiGothic-Medium.otf},"
               "ja-main-font-options={BoldFont={HaranoAjiGothic-Heavy.otf}},"
               "main-font={lmsans10-regular.otf}, heading=mincho,"
               "line-spread=1.4, geometry={top=40mm,left=35mm}", None),
-    "b5": ("b5paper,10pt,landscape", "", None),
-    "missing": ("a4paper,11pt", "ja-main-font={No Such Font}", None),
-    "unknown": ("a4paper,11pt", "no-such-key=1", None),
-    "bib": ("a4paper,11pt", "", CITE),
+    "b5": ("paper=b5j,10pt,landscape", "", None),
+    "b5-geometry": ("paper=b5j,10pt,landscape", "geometry={left=30mm,right=30mm}",
+                    "\\typeout{WIDTH=\\the\\textwidth}\n\\end{document}"),
+    "mincho": ("paper=a4paper,11pt", HARANO + "heading=mincho", None),
+    "report": ("paper=a4paper,11pt,report", HARANO + "heading=mincho",
+               "\\part{部}\\chapter{章}\\section{節}\n\\end{document}"),
+    "path": ("paper=a4paper,11pt",
+             "ja-main-font={My-Regular.otf},"
+             "ja-main-font-options={Path=./fonts/, BoldFont=My-Bold.otf},"
+             "ja-sans-font={My}, ja-sans-font-options={Path=./fonts/, Extension=.otf,"
+             "UprightFont=*-Regular, BoldFont=*-Bold}", BOLD),
+    "path-missing": ("paper=a4paper,11pt",
+                     "ja-main-font={None.otf}, ja-main-font-options={Path=./fonts/}", None),
+    "iso-b5": ("b5paper,10pt", "", None),
+    "missing": ("paper=a4paper,11pt", "ja-main-font={No Such Font}", None),
+    "unknown": ("paper=a4paper,11pt", "no-such-key=1", None),
+    "bib": ("paper=a4paper,11pt", "", CITE),
 }
 
 
@@ -50,9 +71,19 @@ def build(base, name):
     work = base / name
     work.mkdir()
     shutil.copy(SKILL / "assets" / "paperlet.sty", work)
+    if name == "fallback":  # BIZ UDP が無い環境を再現する
+        style = work / "paperlet.sty"
+        style.write_text(style.read_text(encoding="utf-8").replace("{BIZ UDP", "{No Such "),
+                         encoding="utf-8")
+    if name.startswith("path"):
+        (work / "fonts").mkdir()
+        for weight in ("Regular", "Bold"):
+            found = subprocess.run(["kpsewhich", f"HaranoAjiMincho-{weight}.otf"],
+                                   capture_output=True, text=True, check=True).stdout.strip()
+            shutil.copy(found, work / "fonts" / f"My-{weight}.otf")
     (work / "refs.bib").write_text(BIB, encoding="utf-8")
     text = (SKILL / "assets" / "main.tex").read_text(encoding="utf-8")
-    text = text.replace("a4paper,11pt,titlepage", options)
+    text = text.replace("paper=a4paper,11pt,titlepage", options)
     text = text.replace("\\title{", "\\paperletsetup{" + setup + "}\n\\title{", 1)
     if ending:
         text = text.replace("\\end{document}", ending)
@@ -80,7 +111,19 @@ class PaperTest(unittest.TestCase):
         return report.stdout
 
     def test_default(self):
-        self.check("default")
+        out = self.check("default")
+        fonts = shutil.which("fc-list") and subprocess.run(
+            ["fc-list", ":", "family"], capture_output=True, text=True).stdout
+        if not fonts or "BIZ UDPMincho" not in fonts or "BIZ UDPGothic" not in fonts:
+            self.skipTest("BIZ UDP がインストールされていない")
+        self.assertIn("BIZUDPMincho-Regular", out)
+        self.assertIn("BIZUDPGothic-Bold", out)
+        self.assertNotIn("BIZUDPGothic-Regular", out)
+
+    def test_fallback_without_biz_udp(self):
+        out = self.check("fallback")
+        self.assertNotIn("BIZUD", out)
+        self.assertRegex(out, "NotoSerifCJK|HaranoAjiMincho")
 
     def test_fonts(self):
         out = self.check("fonts")
@@ -89,13 +132,37 @@ class PaperTest(unittest.TestCase):
         self.assertIn("LMSans10-Regular", out)
 
     def test_b5_is_jis_and_landscape(self):
-        self.check("b5", "--allow-other-size")
         self.assertEqual(script("validate.py", self.base / "b5" / "main.pdf").returncode, 1)
-        info = subprocess.run(["pdfinfo", str(self.base / "b5" / "main.pdf")],
-                              capture_output=True, text=True).stdout
-        width, height = map(float, re.search(r"Page size:\s+([\d.]+) x ([\d.]+)", info).groups())
-        self.assertAlmostEqual(width, 257 / 25.4 * 72, delta=1)
-        self.assertAlmostEqual(height, 182 / 25.4 * 72, delta=1)
+        for name in ("b5", "b5-geometry"):
+            with self.subTest(name):
+                self.check(name, "--allow-other-size")
+                info = subprocess.run(["pdfinfo", str(self.base / name / "main.pdf")],
+                                      capture_output=True, text=True).stdout
+                size = re.search(r"Page size:\s+([\d.]+) x ([\d.]+)", info)
+                self.assertAlmostEqual(float(size.group(1)), 257 / 25.4 * 72, delta=1)
+                self.assertAlmostEqual(float(size.group(2)), 182 / 25.4 * 72, delta=1)
+        width = re.search(r"WIDTH=([\d.]+)pt", self.results["b5-geometry"].stdout)
+        self.assertAlmostEqual(float(width.group(1)), (257 - 60) / 25.4 * 72.27, delta=1)
+
+    def test_mincho_headings(self):
+        for name in ("mincho", "report"):
+            with self.subTest(name):
+                out = self.check(name)
+                self.assertIn("HaranoAjiMincho-Bold", out)
+                self.assertNotIn("Gothic", out)
+
+    def test_font_files_in_a_directory(self):
+        out = self.check("path")
+        self.assertIn("HaranoAjiMincho-Regular", out)
+        self.assertIn("HaranoAjiMincho-Bold", out)
+        self.assertEqual(self.results["path-missing"].returncode, 1)
+        self.assertIn("Font 'None.otf' not found", errors(self.results["path-missing"].stdout))
+
+    def test_iso_b5_is_reported(self):
+        self.assertEqual(self.results["iso-b5"].returncode, 0)
+        report = script("validate.py", self.base / "iso-b5" / "main.pdf", "--allow-other-size")
+        self.assertEqual(report.returncode, 1)
+        self.assertIn("ISO B", report.stdout)
 
     def test_missing_font_is_an_error(self):
         self.assertEqual(self.results["missing"].returncode, 1)
