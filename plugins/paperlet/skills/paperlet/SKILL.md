@@ -28,7 +28,7 @@ compatibility: LuaLaTeX と LuaTeX-ja（TeX Live の collection-langjapanese な
 ## 3. ひな型から始める
 
 - `<skill>/assets/main.tex` と `<skill>/assets/paperlet.sty` を新しい作業ディレクトリにコピーし、例文をすべて実際の原稿に置き換える。題名・著者・日付・要旨・目次のうち、文書に不要なものは削除する。
-- 既定は `ltjsarticle` の A4 縦・1 段・11pt、本文は明朝、見出しはゴシックである。
+- 既定は `jlreq` の A4 縦・1 段・11pt、本文は明朝、見出しはゴシックである。
 - 書体・文字の大きさ・余白・行間・用紙の指定があれば、[references/layout.md](references/layout.md) を読み、`main.tex` のクラスオプションと `\paperletsetup` で設定する。`paperlet.sty` は変更しない。
 - 短い文書では、独立した表紙と目次を省く（クラスオプションの `titlepage` と `\tableofcontents` を削除する）。
 - 非常に長い文書は、章や節を別の `.tex` に分け、`main.tex` から読み込む。画像と文献データは相対パスで参照する。
@@ -48,7 +48,7 @@ compatibility: LuaLaTeX と LuaTeX-ja（TeX Live の collection-langjapanese な
    lualatex -interaction=nonstopmode -halt-on-error -no-shell-escape main.tex
    ```
 
-   コマンドを実行できず、LaTeX を処理する別の手段があるときは、LuaLaTeX と `ltjsarticle` に対応していればそれを使う。シェルエスケープは有効にしない。
+   コマンドを実行できず、LaTeX を処理する別の手段があるときは、LuaLaTeX と `jlreq` に対応していればそれを使う。シェルエスケープは有効にしない。
 2. エラー、未定義の引用と参照、不足する文字と書体、レイアウトの不備を修正し、解消するまで繰り返す。
 3. PDF とログを検査する。A4 縦以外を指定したときは `--allow-other-size` を付ける。
 

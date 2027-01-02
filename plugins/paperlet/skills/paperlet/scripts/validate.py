@@ -12,7 +12,8 @@ LOG_PATTERNS = re.compile(
     r"^! |(?:Citation|Reference).*undefined|undefined (?:references|citations)|"
     r"Rerun to get cross-references right|Missing character:|"
     r"Overfull \\[hv]box|Package .* Error:|LaTeX Error:|"
-    r"Label\(s\) may have changed", re.I)
+    r"Label\(s\) may have changed|Unused global option|"
+    r"means the papersize in the ISO B", re.I)
 
 
 def run(*command):

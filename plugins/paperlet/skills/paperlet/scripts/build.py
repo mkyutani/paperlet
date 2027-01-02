@@ -20,9 +20,9 @@ def missing_resource(source):
     """原稿が必要とする日本語用のファイルのうち、TeX に無いものを返す。"""
     kpsewhich = shutil.which("kpsewhich")
     text = source.read_text(encoding="utf-8-sig", errors="replace")
-    if not kpsewhich or not ("ltjsarticle" in text or "paperlet" in text):
+    if not kpsewhich or not ("jlreq" in text or "paperlet" in text):
         return None
-    for name in ("ltjsarticle.cls", "luatexja-fontspec.sty"):
+    for name in ("jlreq.cls", "luatexja-fontspec.sty"):
         probe = subprocess.run([kpsewhich, "-progname=lualatex", name],
                                cwd=source.parent, capture_output=True, text=True)
         if probe.returncode or not probe.stdout.strip():
