@@ -30,9 +30,13 @@
 \newcommand{\paperlet@abstractfont}{}
 \providecommand{\abstractname}{}
 \renewcommand{\abstractname}{\paperlet@abstractfont 要旨}
-% 見出しの大きさは jlreq の既定に合わせ、書体だけを変更する。行送りは本文のまま保つ。
+% 見出しの大きさと行送りは jlreq の既定に合わせ、書体だけを変更する。
+% 古い jlreq は見出しの行送りを内部命令で本文に合わせ、新しい jlreq にはその命令が無い。
+\@ifundefined{jlreq@keepbaselineskip}%
+  {\let\paperlet@headsize\@firstofone}%
+  {\let\paperlet@headsize\jlreq@keepbaselineskip}
 \newcommand{\paperlet@headfont}[3]{%
-  \@ifundefined{#1}{}{\ModifyHeading{#1}{font={\jlreq@keepbaselineskip{#2#3}}}}}
+  \@ifundefined{#1}{}{\ModifyHeading{#1}{font={\paperlet@headsize{#2#3}}}}}
 \newcommand{\paperlet@headings}[1]{%
   \@ifundefined{chapter}%
     {\paperlet@headfont{part}{\LARGE}{#1}}%
